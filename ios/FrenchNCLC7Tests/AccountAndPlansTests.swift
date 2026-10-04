@@ -3,6 +3,11 @@ import XCTest
 
 /// Tests for account deletion, password reset and the Plans page numbers (the same cases as the web and Android tests).
 final class AccountAndPlansTests: XCTestCase {
+    func testPlansScreenIsSwitchedOffWhileTheAppIsFree() {
+        // Flip PlansLogic.showPlans (and the web and Android switches) to bring the Plans screen back.
+        XCTAssertFalse(PlansLogic.showPlans)
+    }
+
     func testDeletingNeedsTheWordDeleteAndAPassword() {
         XCTAssertTrue(AccountLogic.canConfirmDelete(typed: "DELETE", password: "secret"))
         XCTAssertTrue(AccountLogic.canConfirmDelete(typed: " DELETE ", password: "secret"))

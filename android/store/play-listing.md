@@ -28,10 +28,9 @@ Each day brings five sections:
 Track your streak, mark each day complete, and jump to any day of the plan. Build your own Word Bank
 of words to revise, and they mix into your flashcard reviews automatically.
 
-Premium adds AI feedback on your writing, direct links to lessons, grammar-chapter PDFs, a downloadable
-day-plan PDF, and a larger daily vocabulary allowance.
+Get AI feedback on one piece of your writing every day.
 
-Free to use, with an optional Premium subscription. Your progress, streaks and notes are saved to your
+Free to use, with no ads and no in-app purchases. Your progress, streaks and notes are saved to your
 account so you can pick up where you left off on any device.
 ```
 
@@ -111,5 +110,6 @@ not need to be declared as collected. If the questionnaire pushes you to declare
 1. Signing keystore generated and `keystore.properties` filled in (see android/README.md), then
    `bundleRelease` and upload the `.aab`.
 2. A support/contact email (also fills `SUPPORT_EMAIL` so the privacy + deletion pages show it).
-3. ~~Feature graphic and screenshots~~ — done (android/store/).
+3. ~~Feature graphic and screenshots~~ — done (android/store/). Upload only the ones in
+   `screenshots/`; `screenshots/later/05-plans.png` shows the prices and is for when the Plans screen comes back.
 4. Confirm the privacy policy URL resolves on your live domain.

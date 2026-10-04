@@ -13,6 +13,7 @@ import PlansScreen from "./screens/PlansScreen.jsx";
 import WordBankModule from "./modules/WordBankModule.jsx";
 import DeleteAccountScreen from "./screens/DeleteAccountScreen.jsx";
 import { OPEN_PLANS_EVENT } from "./shared/plans";
+import { SHOW_PLANS } from "./shared/siteConfig";
 
 export default function App() {
   const [screen, setScreen] = useState("home");
@@ -24,10 +25,14 @@ export default function App() {
 
   // The "Go Premium" pill in the top bar (outside this component) asks for the Plans page with an event.
   useEffect(() => {
+    if (!SHOW_PLANS) return undefined;
     const open = () => setScreen("plans");
     window.addEventListener(OPEN_PLANS_EVENT, open);
     return () => window.removeEventListener(OPEN_PLANS_EVENT, open);
   }, []);
+
+  // Undefined while the Plans page is switched off, so no section shows a link to it.
+  const openPlans = SHOW_PLANS ? () => setScreen("plans") : undefined;
 
   function openSection(id, fromScreen, day) {
     setJumpDay(day || null);
@@ -42,7 +47,7 @@ export default function App() {
         onBrowseLevels={() => setScreen("levels")}
         onJumpToDay={() => setScreen("day-jump")}
         onOpenAdmin={() => setScreen("admin")}
-        onOpenPlans={() => setScreen("plans")}
+        onOpenPlans={openPlans}
         onOpenWordBank={() => setScreen("wordbank")}
         onOpenDeleteAccount={() => setScreen("deleteaccount")}
       />
@@ -85,7 +90,7 @@ export default function App() {
     return <DeleteAccountScreen onBack={() => setScreen("home")} />;
   }
   if (screen === "wordbank") {
-    return <WordBankModule onBack={() => setScreen("home")} onOpenPlans={() => setScreen("plans")} />;
+    return <WordBankModule onBack={() => setScreen("home")} onOpenPlans={openPlans} />;
   }
   if (screen === "plans") {
     return <PlansScreen onBack={() => setScreen("home")} />;
@@ -106,6 +111,6 @@ export default function App() {
     return <Tv5Module onBack={() => setScreen(returnScreen)} startDay={jumpDay} />;
   }
   return (
-    <AnkiModule onBack={() => setScreen(returnScreen)} startDay={jumpDay} onOpenPlans={() => setScreen("plans")} />
+    <AnkiModule onBack={() => setScreen(returnScreen)} startDay={jumpDay} onOpenPlans={openPlans} />
   );
 }

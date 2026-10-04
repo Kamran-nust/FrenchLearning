@@ -85,9 +85,9 @@ struct AnkiView: View {
                 Text("🔒").font(.system(size: 36))
                 Text("Today's limit reached").font(.system(size: 24, design: .serif)).foregroundColor(c.text)
                 Text("You've seen \(AnkiLimits.dailyLimit(model.tier) ?? 0) words today. Your limit resets tomorrow"
-                     + (model.tier == .free ? ", and Premium raises it to \(AnkiLimits.premiumDaily) words a day." : "."))
+                     + (model.tier == .free && PlansLogic.showPlans ? ", and Premium raises it to \(AnkiLimits.premiumDaily) words a day." : "."))
                     .font(.system(size: 14)).foregroundColor(c.muted).multilineTextAlignment(.center)
-                if model.tier == .free {
+                if model.tier == .free && PlansLogic.showPlans {
                     Button { model.openPlans() } label: {
                         Text("See plans").font(.system(size: 14, weight: .medium))
                             .frame(maxWidth: .infinity).padding(.vertical, 14)

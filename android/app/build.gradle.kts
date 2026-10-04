@@ -39,7 +39,7 @@ android {
     }
 
     // Release signing. The keystore and its passwords never live in git: they are read from
-    // keystore.properties (gitignored) at the repo root - see keystore.properties.example and
+    // keystore.properties (gitignored) in the android/ folder - see keystore.properties.example and
     // android/README.md for how to generate the keystore. Without that file, release builds are
     // left unsigned (fine for a local build check; the signed .aab needs the keystore).
     signingConfigs {

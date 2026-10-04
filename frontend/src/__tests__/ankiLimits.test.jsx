@@ -179,6 +179,15 @@ describe("Anki screen with daily limits", () => {
     expect(onOpenPlans).toHaveBeenCalled();
   });
 
+  it("with the Plans page switched off, stops a free user without offering an upgrade", async () => {
+    store["anki-daily"] = JSON.stringify({ date: new Date().toDateString(), seen: 30 });
+    render(<AnkiModule onBack={() => {}} />);
+    await screen.findByText("Today's limit reached");
+    expect(screen.queryByText(/Premium raises/)).toBeNull();
+    expect(screen.queryByText("See plans")).toBeNull();
+    expect(screen.getByText(/Your limit resets tomorrow\.$/)).toBeTruthy();
+  });
+
   it("starts fresh on a new day", async () => {
     store["anki-daily"] = JSON.stringify({ date: "Mon Jan 01 2001", seen: 30 });
     render(<AnkiModule onBack={() => {}} />);

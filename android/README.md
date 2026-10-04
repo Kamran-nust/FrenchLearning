@@ -13,7 +13,7 @@ Working in this phase:
 - **Admin page (super users only)**: on Home, "Admin: manage users" lists every user with their tier, join date, last sign-in and recent AI-feedback use; search by email or username, count chips per tier, and change a tier from a menu. Your own row is locked, making someone super asks for confirmation first, and the list only changes once the database accepts the change (otherwise the reason is shown). Both database functions refuse anyone who is not a super user, and the last super user can't be removed.
 - **Day-plan PDF download (premium and super)**: at the bottom of the "Jump to a day" screen, "Download Day N plan (PDF)" builds an A4 PDF on the phone (Anki cards, grammar task, Kwiziq and TV5MONDE lessons, writing task, tick box per section, page numbers) and lets you choose where to save it. Premium: 1 download per rolling 24 hours (then "Available again in Xh Ym"); super: unlimited; free accounts see a lock note. The limit is enforced by the database (same tables and functions as the web app); backing out of the save dialog gives the download back.
 - **Jump to a day keeps your place**: open a section from a day page and Back returns to that same day page with that section selected (even if you moved to another day inside the section). Opening a section from Home returns to Home. Prev/Next on the day page keep the selected section.
-- **Plans (Free vs Premium)**: "Plans and pricing" on Home (and a "Go Premium" pill for free accounts) opens a page with a Monthly/Yearly choice ($12 / $120, yearly saves $24) and a Free-versus-Premium table. Buying must go through Google Play Billing; it is not connected yet (needs a Play Console subscription product), so "Upgrade to Premium" and "Manage subscription" currently say purchases are not switched on and charge nothing. The connection point is `PlayBilling` in `data/Plans.kt`.
+- **Plans (Free vs Premium)** - **switched off for now** (`PlansLogic.SHOW_PLANS = false`; the app is free for everyone and nothing links to it; see DESIGN_DOC 9.7 to bring it back): "Plans and pricing" on Home (and a "Go Premium" pill for free accounts) opens a page with a Monthly/Yearly choice ($12 / $120, yearly saves $24) and a Free-versus-Premium table. Buying must go through Google Play Billing; it is not connected yet (needs a Play Console subscription product), so "Upgrade to Premium" and "Manage subscription" currently say purchases are not switched on and charge nothing. The connection point is `PlayBilling` in `data/Plans.kt`.
 - **Forgot password / Delete my account**: "Forgot password?" on sign-in emails a reset link (the link opens the web app to choose the new password). "Delete my account" at the bottom of Home (not shown to Super accounts) asks for the typed word DELETE and the password, then the server deletes the account and everything saved with it.
 - **Word Bank (Premium and Super)**: "Word Bank" on Home is a personal word list. Premium starts with 45 starter words, Super with 178; both can add, edit and delete their own words (Premium up to 500 of their own, Super unlimited) and hide starter words or reset them. The words join the random review cards in Anki from the next session (about a quarter of the review slots, tagged "my word"). Free accounts see it locked. Same database tables and rules as the web app.
 - **Anki daily limits**: Free can see 30 Anki words a day, Premium 200, Super unlimited; Free and Premium see "Words today: N of LIMIT". A day is never bigger than the limit, and once today's words are used up no new session starts until tomorrow. Super's day is 50 cards rising to 100 across the plan. The counter is saved as `anki-daily` (shared with the web app) and lives on the device.
@@ -43,12 +43,13 @@ Compiles with Gradle 8.13 / AGP 8.10.1 / Kotlin 2.1.20 (`./gradlew :app:testDebu
 
 The app is set up for a signed release; version `1.0.0` (versionCode 1), `targetSdk 36`, minSdk 26.
 
-1. **Generate a signing keystore once** (keep the `.jks` and its passwords backed up somewhere safe -
-   losing them means you can never update the app on Play):
+1. **Generate a signing keystore once** (the upload key). Keep the `.jks` and its passwords backed up somewhere safe.
+   With Play App Signing, Google holds the real app-signing key and this one only signs your uploads. If it is
+   ever lost, Play support can reset it, but that takes days, so do not lose it:
    ```
    keytool -genkey -v -keystore french-nclc7-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias french-nclc7
    ```
-2. **Copy `keystore.properties.example` to `keystore.properties`** (repo root, gitignored) and fill in the
+2. **Copy `keystore.properties.example` to `keystore.properties`** (in this `android/` folder, gitignored) and fill in the
    path and passwords. The keystore, `keystore.properties`, `*.jks` and `*.keystore` are all gitignored and
    must never be committed.
 3. **Build the App Bundle** (this is what Play wants):

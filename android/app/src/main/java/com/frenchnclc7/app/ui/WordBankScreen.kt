@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frenchnclc7.app.AppViewModel
 import com.frenchnclc7.app.WordBankState
+import com.frenchnclc7.app.data.PlansLogic
 import com.frenchnclc7.app.data.Tier
 import com.frenchnclc7.app.data.WordBankLogic
 import com.frenchnclc7.app.data.WordBankWord
@@ -60,12 +61,14 @@ fun WordBankScreen(w: WordBankState, tier: Tier, vm: AppViewModel) {
                     "Keep your own list of French words. They join your Anki reviews from your next session.",
                     color = c.muted, fontSize = 12.sp, textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "See plans", color = c.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.accent).clickable { vm.openPlans() }
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                )
+                if (PlansLogic.SHOW_PLANS) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "See plans", color = c.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.accent).clickable { vm.openPlans() }
+                            .padding(horizontal = 24.dp, vertical = 12.dp),
+                    )
+                }
             }
         }
         return

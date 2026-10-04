@@ -193,6 +193,13 @@ describe("Word Bank screen", () => {
     Object.values(api).forEach((m) => m.mockReset());
   });
 
+  it("still locks free accounts when the Plans page is switched off, with no plans link", () => {
+    mockTier = "free";
+    render(<WordBankModule onBack={() => {}} />);
+    expect(screen.getByText("Word Bank is a Premium feature")).toBeTruthy();
+    expect(screen.queryByText("See plans")).toBeNull();
+  });
+
   it("locks free accounts and points to the plans", () => {
     mockTier = "free";
     const onOpenPlans = vi.fn();

@@ -1312,6 +1312,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val billing: PlayBilling = NotConfiguredBilling
 
     fun openPlans() {
+        if (!PlansLogic.SHOW_PLANS) return
         returnTo = null
         _state.update { it.copy(screen = Screen.Plans, plans = PlansState(period = it.plans.period)) }
     }

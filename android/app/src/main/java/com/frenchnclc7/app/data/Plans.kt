@@ -18,6 +18,14 @@ data class PlanGroup(val title: String, val rows: List<PlanRow>)
 
 /** The numbers and wording on the Plans page (the same as the web app's Plans page). */
 object PlansLogic {
+    /**
+     * The Plans screen (prices, Premium vs Free, upgrade buttons). Switched off while the app is free for everyone:
+     * nothing links to it and it can't be opened, but its code and tests stay so it can come back. To bring it back,
+     * set this to true (and SHOW_PLANS on the web and iPhone); git tag plans-v1 marks the last version where it was
+     * on. Premium is still given from the admin page in the meantime.
+     */
+    const val SHOW_PLANS = false
+
     /** Daily AI writing feedback per tier; the database table tier_limits enforces these. */
     const val AI_FEEDBACK_FREE = 1
     const val AI_FEEDBACK_PREMIUM = 5

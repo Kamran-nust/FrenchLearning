@@ -1272,6 +1272,7 @@ final class AppModel: ObservableObject {
     // MARK: Plans (Premium subscription)
 
     func openPlans() {
+        guard PlansLogic.showPlans else { return }
         returnTo = nil
         plans.message = nil
         screen = .plans

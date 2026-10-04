@@ -7,10 +7,17 @@ import com.frenchnclc7.app.data.PlansLogic
 import com.frenchnclc7.app.data.PurchaseResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlansLogicTest {
+    @Test
+    fun plansScreenIsSwitchedOffWhileTheAppIsFree() {
+        // Flip PlansLogic.SHOW_PLANS (and the web and iPhone switches) to bring the Plans screen back.
+        assertFalse(PlansLogic.SHOW_PLANS)
+    }
+
     @Test
     fun yearlySavesTwentyFourDollarsWhichIsTwoMonthsFree() {
         assertEquals(12, BillingPeriod.MONTHLY.amount)

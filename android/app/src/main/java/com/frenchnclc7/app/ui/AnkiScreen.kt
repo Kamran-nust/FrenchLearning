@@ -41,6 +41,7 @@ import com.frenchnclc7.app.StudyPhase
 import com.frenchnclc7.app.data.AnkiLimits
 import com.frenchnclc7.app.data.Direction
 import com.frenchnclc7.app.data.MissedWords
+import com.frenchnclc7.app.data.PlansLogic
 import com.frenchnclc7.app.data.Tier
 import com.frenchnclc7.app.data.TOTAL_DAYS
 
@@ -119,11 +120,11 @@ fun AnkiScreen(a: AnkiState, tier: Tier, vm: AppViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "You've seen ${limit ?: 0} words today. Your limit resets tomorrow" +
-                        (if (tier == Tier.FREE) ", and Premium raises it to ${AnkiLimits.PREMIUM_DAILY} words a day." else "."),
+                        (if (tier == Tier.FREE && PlansLogic.SHOW_PLANS) ", and Premium raises it to ${AnkiLimits.PREMIUM_DAILY} words a day." else "."),
                     color = c.muted, fontSize = 14.sp, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(24.dp))
-                if (tier == Tier.FREE) {
+                if (tier == Tier.FREE && PlansLogic.SHOW_PLANS) {
                     AnkiButton("See plans", filled = true) { vm.openPlans() }
                     Spacer(Modifier.height(10.dp))
                 }

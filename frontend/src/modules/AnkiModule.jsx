@@ -609,7 +609,7 @@ export default function AnkiModule({ onBack, startDay, onOpenPlans }) {
           </div>
           <div className="text-sm max-w-xs mb-6" style={{ color: COLORS.muted }}>
             You've seen {limit} words today. Your limit resets tomorrow
-            {tier === "free" ? ", and Premium raises it to 200 words a day." : "."}
+            {tier === "free" && onOpenPlans ? ", and Premium raises it to 200 words a day." : "."}
           </div>
           {tier === "free" && onOpenPlans && (
             <button
