@@ -3,7 +3,11 @@ import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import { SHOW_PLANS } from "../shared/siteConfig";
 
 // While the app is free for everyone the Plans page is switched off: nothing may link to it.
-const profileQuery = { select: () => profileQuery, eq: () => profileQuery, maybeSingle: async () => ({ data: { username: "learner" } }) };
+const profileQuery = {
+  select: () => profileQuery,
+  eq: () => profileQuery,
+  maybeSingle: async () => ({ data: { username: "learner" } }),
+};
 vi.mock("../lib/supabaseClient", () => ({ supabase: { from: () => profileQuery, auth: { signOut: async () => {} } } }));
 vi.mock("../TierContext.jsx", () => ({ useTier: () => ({ tier: "free", loading: false }) }));
 vi.mock("../ThemePicker.jsx", () => ({ default: () => null }));

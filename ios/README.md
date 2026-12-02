@@ -36,6 +36,15 @@ Working in this phase (the same scope as the Android app):
 
 Everything the web app has is now built here.
 
+## Build it without a Mac
+The GitHub workflow `.github/workflows/ios.yml` compiles the app and runs its tests on one of GitHub's Macs (free
+because the repository is public). It runs on every push that changes `ios/`, or by hand from Actions > iPhone build.
+It signs nothing and sends nothing to Apple. Signing and uploading to App Store Connect come later, once there is a
+paid Apple Developer account.
+
+Set for the App Store: iPhone only, privacy manifest (`FrenchNCLC7/PrivacyInfo.xcprivacy`), and the encryption answer
+(`ITSAppUsesNonExemptEncryption: false`, only standard HTTPS is used).
+
 ## Run it (on a Mac)
 ```bash
 brew install xcodegen      # once

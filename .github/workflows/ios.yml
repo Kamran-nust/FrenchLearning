@@ -1,0 +1,63 @@
+name: iPhone build
+
+# Compiles the iPhone app and runs its tests on one of GitHub's Macs (free for a public repository), because
+# it can't be built on Windows. Runs when ios/ changes, or by hand: Actions > iPhone build > Run workflow.
+# Nothing is signed or sent to Apple here, so it needs no Apple account and no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show the Xcode version
+        run: xcodebuild -version
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Build and run the tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7 \
+            -destination "id=$UDID" -derivedDataPath build 2>&1 | tee xcodebuild-test.log
+      - name: Build for a real iPhone (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7 -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild-device.log
+      - name: Take a screenshot of the first screen
+        continue-on-error: true
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/FrenchNCLC7.app
+          xcrun simctl launch "$UDID" com.frenchnclc7.app
+          sleep 15
+          xcrun simctl io "$UDID" screenshot first-screen.png
+      - name: Keep the logs and the screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-build
+          path: |
+            ios/xcodebuild-*.log
+            ios/first-screen.png
+          if-no-files-found: ignore
