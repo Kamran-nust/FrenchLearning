@@ -55,8 +55,8 @@ open FrenchNCLC7.xcodeproj
 Then choose an iPhone simulator and press Run. Tests: Product > Test (Cmd+U).
 
 The `.xcodeproj` is generated, so it is not committed; edit `project.yml` to change project settings.
-This code was written without access to a Mac, so it has not been compiled yet: expect to fix a few small
-compiler complaints on first build.
+The code was written without a Mac. Since 2026-12-06 it compiles with Xcode 26 and all its unit tests pass on
+GitHub's Mac (see "Build it without a Mac" above); it has not yet been tried on a real iPhone.
 
 ## Plan data
 `FrenchNCLC7/Resources/plan/*.json` is generated from the web app's data
