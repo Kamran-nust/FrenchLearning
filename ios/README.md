@@ -39,8 +39,16 @@ Everything the web app has is now built here.
 ## Build it without a Mac
 The GitHub workflow `.github/workflows/ios.yml` compiles the app and runs its tests on one of GitHub's Macs (free
 because the repository is public). It runs on every push that changes `ios/`, or by hand from Actions > iPhone build.
-It signs nothing and sends nothing to Apple. Signing and uploading to App Store Connect come later, once there is a
-paid Apple Developer account.
+It signs nothing and sends nothing to Apple.
+
+## Upload to TestFlight (also without a Mac)
+`.github/workflows/ios-testflight.yml` runs only by hand: Actions > **iPhone upload to TestFlight** > Run workflow. It runs
+the tests, builds the archive unsigned, then has Apple sign it with a cloud-managed distribution certificate through an
+App Store Connect API key (Admin role) and uploads it. The build appears in App Store Connect > TestFlight after Apple
+processes it (10-30 minutes). It needs four repository secrets: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` and
+`ASC_KEY_P8` (the whole `.p8` file). Build numbers come from the run number (`3.1`, re-run `3.2`), so each upload is new;
+the version people see is `MARKETING_VERSION` in `project.yml`. Why unsigned: signing the archive on a fresh runner makes
+Apple create a new, unusable development certificate on every run, until the account reaches its certificate limit.
 
 Set for the App Store: iPhone only, privacy manifest (`FrenchNCLC7/PrivacyInfo.xcprivacy`), and the encryption answer
 (`ITSAppUsesNonExemptEncryption: false`, only standard HTTPS is used).

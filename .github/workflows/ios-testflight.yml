@@ -1,0 +1,147 @@
+name: iPhone upload to TestFlight
+
+# Builds the iPhone app on one of GitHub's Macs, has Apple sign it, and uploads it to App Store Connect, where it
+# appears under TestFlight (for testing) and can later be submitted for review. Runs only by hand:
+# Actions > iPhone upload to TestFlight > Run workflow.
+#
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   APPLE_TEAM_ID  - Team ID (developer.apple.com > Account > Membership details)
+#   ASC_KEY_ID     - App Store Connect API key ID (Users and Access > Integrations > App Store Connect API)
+#   ASC_ISSUER_ID  - the Issuer ID shown above that key list
+#   ASC_KEY_P8     - the whole text of the downloaded AuthKey_XXXXXXXXXX.p8 file
+#
+# Signing: the archive is built UNSIGNED, and only the export signs it, with Apple's cloud-managed distribution
+# certificate through the API key (Admin role). Signing the archive the usual way would make Apple create a new,
+# unusable "Created via API" development certificate on every run (the runner forgets its private key), until
+# the account hits its certificate limit. The app has no special entitlements, so nothing is lost this way.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the four secrets are set
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$APPLE_TEAM_ID" ] || missing="$missing APPLE_TEAM_ID"
+          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ] || missing="$missing ASC_KEY_P8"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+
+      - name: Show the Xcode version
+        run: xcodebuild -version
+
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      # Never upload a build whose tests fail.
+      - name: Run the tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7 \
+            -destination "id=$UDID" -derivedDataPath build 2>&1 | tee xcodebuild-test.log
+
+      # Every upload needs a new build number: this workflow's run number, plus the attempt if a run is re-run
+      # (run 3 -> "3.1", its re-run -> "3.2"). The version people see stays MARKETING_VERSION in project.yml.
+      - name: Choose the build number
+        run: |
+          BUILD="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          VERSION=$(grep -m1 'MARKETING_VERSION' project.yml | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Version $VERSION, build $BUILD"
+
+      - name: Build the archive (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7 -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-archive \
+            -archivePath "$RUNNER_TEMP/FrenchNCLC7.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD" 2>&1 | tee xcodebuild-archive.log
+
+      - name: Put the App Store Connect key in place
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          KEY="$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+          # Strip Windows line endings in case the file was pasted from Notepad.
+          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$KEY"
+          chmod 600 "$KEY"
+          if ! grep -q "BEGIN PRIVATE KEY" "$KEY" || ! grep -q "END PRIVATE KEY" "$KEY"; then
+            echo "::error::ASC_KEY_P8 doesn't look like the .p8 file: paste all of it, including the BEGIN and END lines."
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+
+      - name: Sign and upload to App Store Connect
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          # The output stays in the job log (where GitHub hides the secrets) and is not saved as a file,
+          # because xcodebuild prints its whole command line, including the key ID and issuer ID.
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/FrenchNCLC7.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "::notice::Uploaded French NCLC 7 version $VERSION (build $BUILD). It shows in App Store Connect > TestFlight once Apple has processed it (usually 10-30 minutes; Apple also emails you)."
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
+
+      - name: Keep the test and archive logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-testflight-logs
+          path: |
+            ios/xcodebuild-test.log
+            ios/xcodebuild-archive.log
+          if-no-files-found: ignore
