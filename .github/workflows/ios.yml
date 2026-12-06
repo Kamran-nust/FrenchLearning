@@ -30,9 +30,17 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
+      # The newest iPhone Pro Max (one screen, the 6.9" size App Store screenshots use). Never a two-screen model
+      # such as "iPhone Duo": the screenshot tool can't choose between its screens.
       - name: Pick a simulator
         run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          PICK=$(xcrun simctl list devices available -j | jq -c '
+            [.devices[][] | select(.name | startswith("iPhone"))] as $all
+            | ([$all[] | select(.name | test("Pro Max"))] | last)
+              // ([$all[] | select(.name | test("Duo|Fold") | not)] | last)
+              // ($all | last)')
+          UDID=$(echo "$PICK" | jq -r .udid)
+          echo "Simulator: $(echo "$PICK" | jq -r .name) ($UDID)"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
       - name: Build and run the tests
         run: |
