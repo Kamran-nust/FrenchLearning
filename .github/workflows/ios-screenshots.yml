@@ -1,0 +1,107 @@
+name: iPhone screenshots
+
+# Takes the App Store screenshots on GitHub's Mac: signs in to the Free demo account on the newest iPhone Pro Max
+# simulator (1320 x 2868, the 6.9" size App Store Connect asks for) with a clean status bar, and captures Home, an
+# Anki card, a Kwiziq day, Writing with AI feedback, and Home in the Paper theme. Runs only by hand:
+# Actions > iPhone screenshots > Run workflow. Download them from the run's "app-store-screenshots" artifact.
+#
+# Needs two repository secrets: DEMO_USERNAME and DEMO_PASSWORD (the Free demo account made for App Review).
+# The test is ios/FrenchNCLC7UITests/ScreenshotTests.swift; it doesn't change the account (see that file).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    # Xcode 27 (iOS 27 SDK), like the other iPhone workflows.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the demo account secrets are set
+        env:
+          DEMO_USERNAME: ${{ secrets.DEMO_USERNAME }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          if [ -z "$DEMO_USERNAME" ] || [ -z "$DEMO_PASSWORD" ]; then
+            echo "::error::Add the DEMO_USERNAME and DEMO_PASSWORD repository secrets (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Show the Xcode version
+        run: xcodebuild -version
+
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # The newest iPhone Pro Max (one screen, the 6.9" size App Store screenshots use). Never a two-screen model
+      # such as "iPhone Duo": the screenshot tool can't choose between its screens.
+      - name: Pick a simulator
+        run: |
+          PICK=$(xcrun simctl list devices available -j | jq -c '
+            [.devices[][] | select(.name | startswith("iPhone"))] as $all
+            | ([$all[] | select(.name | test("Pro Max"))] | last)
+              // ([$all[] | select(.name | test("Duo|Fold") | not)] | last)
+              // ($all | last)')
+          UDID=$(echo "$PICK" | jq -r .udid)
+          echo "Simulator: $(echo "$PICK" | jq -r .name) ($UDID)"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Start the simulator with a clean status bar
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+
+      # xcodebuild hands TEST_RUNNER_* variables to the test without the prefix. The output stays in the job log,
+      # where GitHub hides the secrets, and the test results are not uploaded (the test types the demo password).
+      - name: Take the screenshots
+        env:
+          TEST_RUNNER_DEMO_USERNAME: ${{ secrets.DEMO_USERNAME }}
+          TEST_RUNNER_DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          TEST_RUNNER_SCREENSHOT_DIR="$RUNNER_TEMP/screenshots" xcodebuild test -project FrenchNCLC7.xcodeproj \
+            -scheme FrenchNCLC7Screenshots -destination "id=$UDID" -derivedDataPath build \
+            -resultBundlePath "$RUNNER_TEMP/screenshots.xcresult"
+
+      # The test writes NAME.png straight into the folder; if that didn't work, take them out of the test results.
+      - name: Collect the screenshots
+        if: always()
+        run: |
+          SHOTS="$RUNNER_TEMP/screenshots"
+          mkdir -p "$SHOTS"
+          if ! ls "$SHOTS"/*.png >/dev/null 2>&1 && [ -d "$RUNNER_TEMP/screenshots.xcresult" ]; then
+            mkdir -p "$RUNNER_TEMP/export"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screenshots.xcresult" \
+              --output-path "$RUNNER_TEMP/export" || true
+            if [ -f "$RUNNER_TEMP/export/manifest.json" ]; then
+              jq -r '.[].attachments[] | "\(.exportedFileName)\t\(.suggestedHumanReadableName)"' \
+                "$RUNNER_TEMP/export/manifest.json" | while IFS=$'\t' read -r file name; do
+                  case "$file" in *.png) cp "$RUNNER_TEMP/export/$file" "$SHOTS/${name%%_*}.png" ;; esac
+                done
+            fi
+          fi
+          for f in "$SHOTS"/*.png; do
+            [ -f "$f" ] || continue
+            echo "$(basename "$f"): $(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}') x $(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')"
+          done
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: ${{ runner.temp }}/screenshots/*.png
+          if-no-files-found: warn

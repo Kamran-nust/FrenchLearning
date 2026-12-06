@@ -53,6 +53,14 @@ Apple create a new, unusable development certificate on every run, until the acc
 Set for the App Store: iPhone only, privacy manifest (`FrenchNCLC7/PrivacyInfo.xcprivacy`), and the encryption answer
 (`ITSAppUsesNonExemptEncryption: false`, only standard HTTPS is used).
 
+## App Store screenshots (also without a Mac)
+`.github/workflows/ios-screenshots.yml` runs by hand: Actions > **iPhone screenshots** > Run workflow. It signs in to
+the Free demo account (secrets `DEMO_USERNAME`, `DEMO_PASSWORD`) on the newest iPhone Pro Max simulator with a 9:41
+status bar and saves 1320 x 2868 screenshots (the 6.9" App Store size) as the `app-store-screenshots` artifact. The
+robot is the UI test `FrenchNCLC7UITests/ScreenshotTests.swift`, run through its own `FrenchNCLC7Screenshots` scheme,
+so the normal tests and the TestFlight upload never run it. Best results when the demo account has Day 1 complete in
+all five sections, including a Writing entry with AI feedback.
+
 ## Run it (on a Mac)
 ```bash
 brew install xcodegen      # once

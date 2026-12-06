@@ -52,3 +52,27 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.frenchnclc7.app.tests
         GENERATE_INFOPLIST_FILE: YES
+  # UI test that takes the App Store screenshots. Only the "iPhone screenshots" workflow runs it, through the
+  # FrenchNCLC7Screenshots scheme below; the normal FrenchNCLC7 scheme (unit tests, TestFlight) doesn't include it.
+  FrenchNCLC7UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: FrenchNCLC7UITests
+    dependencies:
+      - target: FrenchNCLC7
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.frenchnclc7.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FrenchNCLC7
+schemes:
+  FrenchNCLC7Screenshots:
+    build:
+      targets:
+        FrenchNCLC7: all
+        FrenchNCLC7UITests: [test]
+    test:
+      config: Debug
+      targets:
+        - FrenchNCLC7UITests

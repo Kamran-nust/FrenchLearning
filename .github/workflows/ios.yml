@@ -47,6 +47,12 @@ jobs:
           set -o pipefail
           xcodebuild test -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7 \
             -destination "id=$UDID" -derivedDataPath build 2>&1 | tee xcodebuild-test.log
+      # Compiles the App Store screenshot robot (FrenchNCLC7UITests) without running it, so a mistake in it shows up
+      # here rather than only in the "iPhone screenshots" workflow.
+      - name: Compile the screenshot robot
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7Screenshots \n            -destination "id=$UDID" -derivedDataPath build 2>&1 | tee xcodebuild-uitests.log
       - name: Build for a real iPhone (unsigned)
         run: |
           set -o pipefail
