@@ -198,6 +198,35 @@ private fun WritingDay(w: WritingState, viewed: DayContent, vm: AppViewModel) {
                     .clickable(enabled = canAsk) { vm.getWritingFeedback() }.padding(vertical = 10.dp),
             )
 
+            // Asked once, before the first request: the writing goes to Google's AI only after a yes.
+            if (w.askingConsent) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
+                        .border(BorderStroke(1.dp, c.border), RoundedCornerShape(12.dp)).padding(12.dp),
+                ) {
+                    Text("Send your writing to Google's AI?", color = c.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "To create feedback, today's writing task and the text you wrote are sent to Google's Gemini AI service. " +
+                            "Your name and email are not sent. We'll remember your answer.",
+                        color = c.muted, fontSize = 12.sp, lineHeight = 17.sp,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Agree and get feedback", color = c.onAccent, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(c.accent)
+                                .clickable { vm.agreeToAiFeedback() }.padding(vertical = 10.dp),
+                        )
+                        Text(
+                            "Not now", color = c.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).border(BorderStroke(1.dp, c.border), RoundedCornerShape(8.dp))
+                                .clickable { vm.dismissAiConsent() }.padding(vertical = 10.dp),
+                        )
+                    }
+                }
+            }
+
             if (limitReached && quota != null) {
                 Text(
                     "Daily AI feedback limit reached. Next one available in ${WritingLogic.formatWait(quota.millisUntilReset(now))}.",

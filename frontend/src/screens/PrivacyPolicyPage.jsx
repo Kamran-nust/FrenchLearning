@@ -81,7 +81,8 @@ export default function PrivacyPolicyPage() {
             and the text you wrote are sent to Google's Gemini API, which returns the feedback shown only to you. When
             you play a flashcard's pronunciation, the French word or phrase is sent to Google Cloud Text-to-Speech to
             generate the audio. Google processes this content to provide those features. We do not send your email, name
-            or other account details with these requests.
+            or other account details with these requests. The app asks for your permission before your writing is sent
+            for feedback the first time; if you don't agree, you can still write and save without AI feedback.
           </p>
         </Section>
 

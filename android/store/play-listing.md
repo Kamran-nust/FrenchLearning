@@ -75,7 +75,7 @@ The Play Console asks these as a guided questionnaire. Answers below match the c
 
 **Note on "shared" / Google processing (Writing + pronunciation).** Two features send content to Google
 to work: the AI writing feedback sends your writing task and draft to the Google Gemini API, and the
-flashcard pronunciation sends the French word/phrase to Google Cloud Text-to-Speech. Under Google's
+flashcard pronunciation sends the French word/phrase to Google Cloud Text-to-Speech. The app asks for permission before the first piece of writing is sent ("Send your writing to Google's AI?"), and saves the answer to the account. Under Google's
 Data Safety definitions, sending data to a **service provider that only processes it on your behalf** is
 generally **not** counted as "sharing." So the standard answer for these is **Collected: Yes, Shared:
 No**, while the privacy policy still discloses the Google processing transparently (it does). If you

@@ -41,7 +41,6 @@ export const FEATURE_GROUPS = [
         free: DAILY_WORD_LIMITS.free + " per day",
         premium: DAILY_WORD_LIMITS.premium + " per day",
       },
-      { label: "Grammar chapter PDFs", free: false, premium: true },
       { label: "Day-plan PDF", free: false, premium: "1 per day" },
       {
         label: "Writing AI feedback",

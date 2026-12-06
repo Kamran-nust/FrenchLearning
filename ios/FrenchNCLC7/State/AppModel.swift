@@ -87,6 +87,10 @@ struct WritingState: Equatable {
     var quota: FeedbackQuota?
     /// Goes up on every reset, so the text box starts empty again.
     var resetCount = 0
+    /// The person agreed to their writing being sent to Google's AI (saved as ai-consent).
+    var aiConsent = false
+    /// "Get feedback" was tapped without that agreement: the question is showing.
+    var askingConsent = false
 }
 
 struct AnkiState: Equatable {
@@ -635,7 +639,8 @@ final class AppModel: ObservableObject {
             do {
                 let result = try await authed { s in
                     (try await self.api.readAppValue(s, key: PlanSection.writing.storageKey),
-                     try await self.api.readAppValue(s, key: "writing-entries"))
+                     try await self.api.readAppValue(s, key: "writing-entries"),
+                     try await self.api.readAppValue(s, key: AiConsent.key))
                 }
                 var failed = false
                 var progress = SectionProgress()
@@ -653,12 +658,16 @@ final class AppModel: ObservableObject {
                     if let decoded = WritingLogic.decodeEntries(text) { entries = decoded } else { failed = true }
                 }
                 writingLoadFailed = failed
+                // An unreadable answer just means asking again; it doesn't stop saving like the two above.
+                var consent = false
+                if case .found(let text) = result.2 { consent = AiConsent.isGiven(text) }
                 let start = clampDay(startDay ?? progress.current_day)
                 updateWriting {
                     $0.loading = false
                     $0.progress = progress
                     $0.entries = entries
                     $0.loadFailed = failed
+                    $0.aiConsent = consent
                     $0.viewDay = start
                 }
             } catch {
@@ -726,11 +735,39 @@ final class AppModel: ObservableObject {
             $0.viewDay = next
             $0.saveState = .idle
             $0.feedback = .idle
+            $0.askingConsent = false
         }
     }
 
-    /// Asks the AI for feedback on today's draft. Only a successful reply uses up the allowance.
+    /// "Get feedback": the first time, asks permission to send the writing to Google's AI; after that, sends it.
     func getWritingFeedback() {
+        guard let w = writing else { return }
+        if !w.aiConsent {
+            let draft = w.entries[w.viewDay]?.text ?? ""
+            if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                updateWriting { $0.askingConsent = true }
+            }
+            return
+        }
+        sendWritingFeedback()
+    }
+
+    /// "Agree and get feedback": remembers the answer on the account, then sends.
+    func agreeToAiFeedback() {
+        updateWriting {
+            $0.aiConsent = true
+            $0.askingConsent = false
+        }
+        persistWriting(AiConsent.key, AiConsent.encode(at: Date()))
+        sendWritingFeedback()
+    }
+
+    func dismissAiConsent() {
+        updateWriting { $0.askingConsent = false }
+    }
+
+    /// Asks the AI for feedback on today's draft. Only a successful reply uses up the allowance.
+    private func sendWritingFeedback() {
         guard let w = writing else { return }
         let day = w.viewDay
         guard let draft = w.entries[day]?.text,
@@ -1172,7 +1209,7 @@ final class AppModel: ObservableObject {
             case .pdf(let data):
                 current.pdfViewer = PdfDocumentInfo(label: group.label, data: data)
             case .tierRequired:
-                current.pdfError = "Grammar chapter PDFs are a Premium feature."
+                current.pdfError = "These pages aren't available on this account."
             case .failed:
                 current.pdfError = "Couldn't load those pages. Try again."
             }

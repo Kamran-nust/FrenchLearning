@@ -11,7 +11,9 @@ export const TIER_LABELS = { free: "Free", premium: "Premium", super: "Super" };
 // only hides it in the UI. Anything that must really be restricted (an Edge
 // Function, stored data) also has to be enforced on the server.
 export const FEATURES = {
-  grammarPdf: "premium", // grammar chapter-excerpt PDFs
+  // Grammar chapter-excerpt PDFs: pages of a published textbook, so only the owner's (Super) account can open
+  // them. Everyone else just sees the day's chapter names, to read in their own copy of the book.
+  grammarPdf: "super",
   adminPanel: "super", // user/tier management page
   dayPlanPdf: "premium", // download a day's plan as a PDF (premium limited per day, super unlimited)
   wordBank: "premium", // personal word list that feeds the Anki reviews

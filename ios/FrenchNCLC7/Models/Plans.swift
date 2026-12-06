@@ -69,7 +69,6 @@ enum PlansLogic {
         ]),
         PlanGroup(title: "Downloads and AI", rows: [
             PlanRow(label: "Anki words per day", free: .text("\(AnkiLimits.freeDaily) per day"), premium: .text("\(AnkiLimits.premiumDaily) per day")),
-            PlanRow(label: "Grammar chapter PDFs", free: .notIncluded, premium: .included),
             PlanRow(label: "Day-plan PDF", free: .notIncluded, premium: .text("1 per day")),
             PlanRow(label: "Writing AI feedback", free: .text("\(aiFeedbackFree) per day"), premium: .text("\(aiFeedbackPremium) per day")),
         ]),

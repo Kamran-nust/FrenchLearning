@@ -255,6 +255,34 @@ private struct WritingDayCard: View {
             }
             .disabled(!canAsk)
 
+            // Asked once, before the first request: the writing goes to Google's AI only after a yes.
+            if w.askingConsent {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Send your writing to Google's AI?").font(.system(size: 14, weight: .medium)).foregroundColor(c.text)
+                    Text("To create feedback, today's writing task and the text you wrote are sent to Google's Gemini AI service. Your name and email are not sent. We'll remember your answer.")
+                        .font(.system(size: 12)).foregroundColor(c.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button { model.agreeToAiFeedback() } label: {
+                            Text("Agree and get feedback").font(.system(size: 12, weight: .medium)).foregroundColor(c.onAccent)
+                                .frame(maxWidth: .infinity).padding(.vertical, 10)
+                                .background(c.accent).clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        Button { model.dismissAiConsent() } label: {
+                            Text("Not now").font(.system(size: 12, weight: .medium)).foregroundColor(c.muted)
+                                .frame(maxWidth: .infinity).padding(.vertical, 10)
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(c.border))
+                        }
+                    }
+                    .padding(.top, 6)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(c.card)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(c.border))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+
             if limitReached, let quota = w.quota {
                 Text("Daily AI feedback limit reached. Next one available in \(WritingLogic.formatWait(quota.secondsUntilReset(now: now))).")
                     .font(.system(size: 12)).foregroundColor(c.muted).multilineTextAlignment(.center)

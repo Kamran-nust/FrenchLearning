@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.frenchnclc7.app.data.AdminLogic
+import com.frenchnclc7.app.data.AiConsent
 import com.frenchnclc7.app.data.AdminUser
 import com.frenchnclc7.app.data.AccountLogic
 import com.frenchnclc7.app.data.AnkiLimits
@@ -48,6 +49,7 @@ import com.frenchnclc7.app.data.WritingLogic
 import com.frenchnclc7.app.ui.Themes
 import android.net.Uri
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -134,6 +136,10 @@ data class WritingState(
     val quota: FeedbackQuota? = null,
     /** Goes up on every reset, so the text box starts empty again. */
     val resetCount: Int = 0,
+    /** The person agreed to their writing being sent to Google's AI (saved as ai-consent). */
+    val aiConsent: Boolean = false,
+    /** "Get feedback" was tapped without that agreement: the question is showing. */
+    val askingConsent: Boolean = false,
 )
 
 data class AnkiState(
@@ -632,8 +638,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
-                val (readProgress, readEntries) = authed { s ->
-                    Pair(api.readAppValue(s, PlanSection.WRITING.storageKey), api.readAppValue(s, "writing-entries"))
+                val (readProgress, readEntries, readConsent) = authed { s ->
+                    Triple(
+                        api.readAppValue(s, PlanSection.WRITING.storageKey), api.readAppValue(s, "writing-entries"),
+                        api.readAppValue(s, AiConsent.KEY),
+                    )
                 }
                 var failed = false
                 val progress = when (readProgress) {
@@ -647,9 +656,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     is AppRead.Found -> WritingLogic.decodeEntries(readEntries.text) ?: run { failed = true; emptyMap() }
                 }
                 writingLoadFailed = failed
+                // An unreadable answer just means asking again; it doesn't stop saving like the two above.
+                val consent = (readConsent as? AppRead.Found)?.let { AiConsent.isGiven(it.text) } ?: false
                 updateWriting {
                     it.copy(
-                        loading = false, progress = progress, entries = entries, loadFailed = failed,
+                        loading = false, progress = progress, entries = entries, loadFailed = failed, aiConsent = consent,
                         viewDay = (startDay ?: progress.current_day).coerceIn(1, TOTAL_DAYS),
                     )
                 }
@@ -705,7 +716,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun switchWritingDay(day: Int, keepPhase: Boolean) {
         flushWriting()
         updateWriting {
-            it.copy(viewDay = day, saveState = SaveState.IDLE, feedback = FeedbackUi.IDLE, phase = if (keepPhase) it.phase else StudyPhase.DAY)
+            it.copy(
+                viewDay = day, saveState = SaveState.IDLE, feedback = FeedbackUi.IDLE, askingConsent = false,
+                phase = if (keepPhase) it.phase else StudyPhase.DAY,
+            )
         }
     }
 
@@ -715,8 +729,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (next != w.viewDay) switchWritingDay(next, keepPhase = true)
     }
 
-    /** Asks the AI for feedback on today's draft. Only a successful reply uses up the allowance. */
+    /** "Get feedback": the first time, asks permission to send the writing to Google's AI; after that, sends it. */
     fun getWritingFeedback() {
+        val w = _state.value.writing ?: return
+        if (!w.aiConsent) {
+            val draft = w.entries[w.viewDay]?.text
+            if (!draft.isNullOrBlank()) updateWriting { it.copy(askingConsent = true) }
+            return
+        }
+        sendWritingFeedback()
+    }
+
+    /** "Agree and get feedback": remembers the answer on the account, then sends. */
+    fun agreeToAiFeedback() {
+        updateWriting { it.copy(aiConsent = true, askingConsent = false) }
+        persistWriting(AiConsent.KEY, AiConsent.encode(Instant.now()))
+        sendWritingFeedback()
+    }
+
+    fun dismissAiConsent() = updateWriting { it.copy(askingConsent = false) }
+
+    /** Asks the AI for feedback on today's draft. Only a successful reply uses up the allowance. */
+    private fun sendWritingFeedback() {
         val w = _state.value.writing ?: return
         val day = w.viewDay
         val draft = w.entries[day]?.text ?: return
@@ -1076,7 +1110,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     editStudy { it.copy(pdfLoading = false, pdfViewer = PdfViewer(group.label, file.path)) }
                 }
                 GrammarPagesResult.TierRequired ->
-                    editStudy { it.copy(pdfLoading = false, pdfError = "Grammar chapter PDFs are a Premium feature.") }
+                    editStudy { it.copy(pdfLoading = false, pdfError = "These pages aren't available on this account.") }
                 GrammarPagesResult.Failed ->
                     editStudy { it.copy(pdfLoading = false, pdfError = "Couldn't load those pages. Try again.") }
             }

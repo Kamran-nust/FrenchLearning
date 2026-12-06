@@ -46,7 +46,8 @@ describe("Plans screen", () => {
 
   it("lists the Free and Premium differences", () => {
     render(<PlansScreen onBack={() => {}} />);
-    expect(screen.getByText("Grammar chapter PDFs")).toBeTruthy();
+    // Grammar chapter PDFs are the owner's only (copyrighted book), so they are not a Premium feature.
+    expect(screen.queryByText("Grammar chapter PDFs")).toBeNull();
     expect(screen.getByText("Search only")).toBeTruthy();
     expect(screen.getAllByText("1 per day").length).toBe(2); // Free AI feedback, Premium day-plan PDF
     expect(screen.getAllByText("5 per day").length).toBe(1);

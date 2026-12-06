@@ -21,7 +21,8 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const denied = await requireTier(req, "premium");
+  // Pages of a published textbook: only the owner's (Super) account may open them.
+  const denied = await requireTier(req, "super");
   if (denied) return denied;
 
   try {

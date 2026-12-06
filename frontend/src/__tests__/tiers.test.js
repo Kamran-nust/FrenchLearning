@@ -20,7 +20,8 @@ describe("tierAtLeast", () => {
 describe("canUse", () => {
   it("applies the feature map", () => {
     expect(canUse("free", "grammarPdf")).toBe(false);
-    expect(canUse("premium", "grammarPdf")).toBe(true);
+    expect(canUse("premium", "grammarPdf")).toBe(false); // the grammar book pages are Super (owner) only
+    expect(canUse("super", "grammarPdf")).toBe(true);
     expect(canUse("premium", "adminPanel")).toBe(false);
     expect(canUse("super", "adminPanel")).toBe(true);
     expect(canUse("free", "dayPlanPdf")).toBe(false);

@@ -205,10 +205,11 @@ private fun DayCard(study: StudyState, section: PlanSection, viewed: com.frenchn
             )
         }
 
-        // Grammar: the book chapters for the day, as PDF pages (premium and super)
-        if (section == PlanSection.GRAMMAR && viewed.chapters.isNotEmpty()) {
+        // Grammar: the book chapters for the day, as PDF pages. They are pages of a published textbook, so only
+        // the owner's (Super) account sees them; everyone else reads the chapters named above in their own copy.
+        if (section == PlanSection.GRAMMAR && viewed.chapters.isNotEmpty() && tier.atLeast(Tier.SUPER)) {
             Spacer(Modifier.height(4.dp))
-            if (tier.atLeast(Tier.PREMIUM)) {
+            run {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     viewed.chapters.forEach { group ->
                         Text(
@@ -220,11 +221,6 @@ private fun DayCard(study: StudyState, section: PlanSection, viewed: com.frenchn
                     }
                     study.pdfError?.let { Text(it, color = c.danger, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 }
-            } else {
-                Text(
-                    "🔒 Grammar chapter PDFs are a Premium feature", color = c.muted, fontSize = 12.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(BorderStroke(1.dp, c.border), RoundedCornerShape(12.dp)).padding(vertical = 11.dp),
-                )
             }
         }
 

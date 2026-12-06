@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Flame, RotateCcw, Check, ChevronLeft, ChevronRight, BookOpen, Lock } from "lucide-react";
+import { Flame, RotateCcw, Check, ChevronLeft, ChevronRight, BookOpen } from "lucide-react";
 import { COLORS, GlobalStyle } from "../shared/theme.jsx";
 import { waitForStorage, diagnoseStorage, readSaved } from "../shared/storage";
 import StorageNotice from "../shared/StorageNotice.jsx";
@@ -87,7 +87,7 @@ export default function GrammarModule({ onBack, startDay }) {
     } catch (e) {
       setPdfError(
         e.code === "tier_required"
-          ? "Grammar chapter PDFs are a Premium feature."
+          ? "These pages aren't available on this account."
           : "Couldn't load those pages. Try again.",
       );
     } finally {
@@ -358,18 +358,7 @@ export default function GrammarModule({ onBack, startDay }) {
           </div>
 
           {bookGroups.length > 0 && (
-            <Gate
-              feature="grammarPdf"
-              fallback={
-                <div
-                  className="w-full mt-3 py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-2"
-                  style={{ background: COLORS.card, border: "1px dashed " + COLORS.border, color: COLORS.muted }}
-                >
-                  <Lock size={13} />
-                  Grammar chapter PDFs are a Premium feature
-                </div>
-              }
-            >
+            <Gate feature="grammarPdf">
               <div className="w-full mt-3 flex flex-col gap-2">
                 {bookGroups.map((g) => (
                   <button

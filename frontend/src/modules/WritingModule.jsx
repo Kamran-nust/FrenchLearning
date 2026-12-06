@@ -6,6 +6,7 @@ import StorageNotice from "../shared/StorageNotice.jsx";
 import { FRESH_PROGRESS, progressAfterCompleting } from "../shared/progress";
 import { WRITING_DAYS } from "../data/writingDays";
 import { fetchWritingFeedback, fetchFeedbackQuota } from "../lib/writingFeedback";
+import { AI_CONSENT_KEY, hasAiConsent, aiConsentValue } from "../shared/aiConsent";
 
 const WRITING_TOTAL = WRITING_DAYS.length;
 
@@ -45,6 +46,9 @@ export default function WritingModule({ onBack, startDay }) {
   const [feedbackState, setFeedbackState] = useState("idle"); // idle | loading | error
   const [feedbackError, setFeedbackError] = useState(null); // "busy" | "other" when feedbackState is "error"
   const [quota, setQuota] = useState(null); // AI feedback allowance for this user; null until loaded
+  // Permission to send writing to Google's AI: asked before the first feedback request, then remembered.
+  const [aiConsent, setAiConsent] = useState(false);
+  const [askingConsent, setAskingConsent] = useState(false);
   const saveTimer = useRef(null);
   const entriesRef = useRef({});
 
@@ -64,10 +68,16 @@ export default function WritingModule({ onBack, startDay }) {
       let failed = false;
       const present = await waitForStorage(10, 300);
       if (present) {
-        const [rp, re] = await Promise.all([readSaved("writing-progress"), readSaved("writing-entries")]);
+        const [rp, re, rc] = await Promise.all([
+          readSaved("writing-progress"),
+          readSaved("writing-entries"),
+          readSaved(AI_CONSENT_KEY),
+        ]);
         if (rp.ok) p = rp.value;
         if (re.ok && re.value) ent = re.value;
         if (!rp.ok || !re.ok) failed = true;
+        // An unreadable answer just means asking again; it doesn't stop saving like the two above.
+        if (!cancelled) setAiConsent(rc.ok && hasAiConsent(rc.value));
       }
       const diag = present
         ? await diagnoseStorage()
@@ -126,6 +136,7 @@ export default function WritingModule({ onBack, startDay }) {
     setDraft((entriesRef.current[day] && entriesRef.current[day].text) || "");
     setSaveState("idle");
     setFeedbackState("idle");
+    setAskingConsent(false);
   }
 
   function goPrevPage() {
@@ -150,8 +161,24 @@ export default function WritingModule({ onBack, startDay }) {
     }, 1000);
   }
 
-  async function getFeedback() {
+  // "Get feedback": asks for permission the first time, then sends.
+  function getFeedback() {
     if (!draft.trim()) return;
+    if (!aiConsent) {
+      setAskingConsent(true);
+      return;
+    }
+    sendForFeedback();
+  }
+
+  function agreeToAi() {
+    setAiConsent(true);
+    setAskingConsent(false);
+    persist(AI_CONSENT_KEY, aiConsentValue());
+    sendForFeedback();
+  }
+
+  async function sendForFeedback() {
     setFeedbackState("loading");
     setFeedbackError(null);
     try {
@@ -430,6 +457,40 @@ export default function WritingModule({ onBack, startDay }) {
                 {feedbackState === "loading" ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                 {feedbackState === "loading" ? "Getting feedback…" : "Get feedback"}
               </button>
+
+              {askingConsent && (
+                <div
+                  role="dialog"
+                  aria-label="Send your writing to Google's AI?"
+                  className="rounded-xl p-3 text-left"
+                  style={{ background: COLORS.card, border: "1px solid " + COLORS.border }}
+                >
+                  <div className="text-sm font-medium mb-1">Send your writing to Google's AI?</div>
+                  <div className="text-xs leading-relaxed mb-3" style={{ color: COLORS.muted }}>
+                    To create feedback, today's writing task and the text you wrote are sent to Google's Gemini AI
+                    service. Your name and email are not sent. We'll remember your answer.{" "}
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: COLORS.link }}>
+                      Privacy policy
+                    </a>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={agreeToAi}
+                      className="flex-1 py-2 rounded-lg text-xs font-medium"
+                      style={{ background: COLORS.accent, color: COLORS.onAccent }}
+                    >
+                      Agree and get feedback
+                    </button>
+                    <button
+                      onClick={() => setAskingConsent(false)}
+                      className="flex-1 py-2 rounded-lg text-xs font-medium"
+                      style={{ border: "1px solid " + COLORS.border, color: COLORS.muted }}
+                    >
+                      Not now
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {limitReached ? (
                 <div className="text-xs text-center" style={{ color: COLORS.muted }}>

@@ -19,10 +19,13 @@ struct HomeView: View {
                             .background(c.accent).clipShape(Capsule())
                     }
                 }
-                Text(model.tier.label)
-                    .font(.system(size: 11, weight: .medium)).foregroundColor(c.link)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(c.accentSoft).clipShape(Capsule())
+                // No "Free" badge: nothing can be bought in the app, so a free account looks like the plain app.
+                if model.tier != .free {
+                    Text(model.tier.label)
+                        .font(.system(size: 11, weight: .medium)).foregroundColor(c.link)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(c.accentSoft).clipShape(Capsule())
+                }
                 Button("Log out") { model.signOut() }
                     .font(.system(size: 12)).foregroundColor(c.link)
             }
@@ -116,24 +119,25 @@ struct HomeView: View {
                     }
                     .padding(.top, 16)
 
-                    // Word Bank: the person's own words (Premium and Super; free accounts see it locked)
-                    Button { model.openWordBank() } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("📚 Word Bank").font(.system(size: 15, weight: .medium)).foregroundColor(c.text)
-                                Text("Your own words, mixed into Anki reviews").font(.system(size: 12)).foregroundColor(c.muted)
+                    // Word Bank: the person's own words (Premium and Super). Free accounts don't see it at all on
+                    // iPhone: App Review doesn't allow locked features that can't be bought in the app.
+                    if model.tier.atLeast(.premium) {
+                        Button { model.openWordBank() } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("📚 Word Bank").font(.system(size: 15, weight: .medium)).foregroundColor(c.text)
+                                    Text("Your own words, mixed into Anki reviews").font(.system(size: 12)).foregroundColor(c.muted)
+                                }
+                                Spacer()
+                                Text("›").font(.system(size: 22)).foregroundColor(c.accent)
                             }
-                            Spacer()
-                            Text(model.tier.atLeast(.premium) ? "›" : "🔒 Premium")
-                                .font(.system(size: model.tier.atLeast(.premium) ? 22 : 12))
-                                .foregroundColor(model.tier.atLeast(.premium) ? c.accent : c.muted)
+                            .padding(16)
+                            .background(c.card)
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(c.accent))
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
                         }
-                        .padding(16)
-                        .background(c.card)
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(c.accent))
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .padding(.top, 14)
                     }
-                    .padding(.top, 14)
 
                     if PlansLogic.showPlans {
                         Button { model.openPlans() } label: {

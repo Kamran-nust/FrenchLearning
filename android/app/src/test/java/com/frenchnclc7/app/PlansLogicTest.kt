@@ -43,8 +43,8 @@ class PlansLogicTest {
     @Test
     fun premiumOnlyFeaturesAreNotOnFree() {
         val rows = PlansLogic.groups.flatMap { it.rows }.associateBy { it.label }
-        assertEquals(PlanCell.NotIncluded, rows.getValue("Grammar chapter PDFs").free)
-        assertEquals(PlanCell.Included, rows.getValue("Grammar chapter PDFs").premium)
+        // Grammar chapter PDFs are the owner's only (copyrighted book), so they are not a Premium feature.
+        assertTrue("Grammar chapter PDFs" !in rows)
         assertEquals(PlanCell.Text("Search only"), rows.getValue("Direct Kwiziq and TV5MONDE lesson links").free)
         assertTrue(rows.getValue("Progress and streaks").free == PlanCell.Included)
     }

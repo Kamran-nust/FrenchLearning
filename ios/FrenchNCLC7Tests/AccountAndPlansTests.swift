@@ -50,7 +50,8 @@ final class AccountAndPlansTests: XCTestCase {
         XCTAssertEqual(rows["Writing AI feedback"]?.premium, .text("5 per day"))
         XCTAssertEqual(rows["Anki words per day"]?.free, .text("30 per day"))
         XCTAssertEqual(rows["Anki words per day"]?.premium, .text("200 per day"))
-        XCTAssertEqual(rows["Grammar chapter PDFs"]?.free, .notIncluded)
+        // Grammar chapter PDFs are the owner's only (copyrighted book), so they are not a Premium feature.
+        XCTAssertNil(rows["Grammar chapter PDFs"])
         XCTAssertEqual(rows["Word Bank (your own words in Anki)"]?.free, .notIncluded)
         XCTAssertEqual(rows["Word Bank (your own words in Anki)"]?.premium, .text("Up to 500 of your own"))
     }

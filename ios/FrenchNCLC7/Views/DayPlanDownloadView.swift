@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// "Download Day N plan (PDF)" for premium (1 per rolling 24 hours) and super (unlimited). Free accounts see
-/// a lock note. The limit itself is enforced by the database; this button just reflects it.
+/// "Download Day N plan (PDF)" for premium (1 per rolling 24 hours) and super (unlimited). Free accounts don't
+/// see it (App Review doesn't allow locked features that can't be bought in the app). The limit itself is
+/// enforced by the database; this button just reflects it.
 struct DayPlanDownloadView: View {
     @EnvironmentObject var model: AppModel
     let day: Int
@@ -10,11 +11,7 @@ struct DayPlanDownloadView: View {
     var body: some View {
         let c = model.colors
         if !model.tier.atLeast(.premium) {
-            Text("🔒 Day plan PDF download is a Premium feature")
-                .font(.system(size: 12)).foregroundColor(c.muted)
-                .frame(maxWidth: .infinity).padding(.vertical, 14)
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(c.border))
-                .padding(.top, 20)
+            EmptyView()
         } else {
             let state = model.dayPlan
             let usedUp = state.quota?.allowed == false
