@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 @testable import FrenchNCLC7
 
@@ -76,12 +77,21 @@ final class DayPlanLogicTests: XCTestCase {
         XCTAssertFalse(DayPlanLogic.parseClaim(Data(#"{"ok":"yes","id":5}"#.utf8)).ok)
     }
 
+    /// How many pages a PDF has (0 if it can't be read as one).
+    private func pageCount(_ pdf: Data) -> Int {
+        guard let provider = CGDataProvider(data: pdf as CFData), let doc = CGPDFDocument(provider) else { return 0 }
+        return doc.numberOfPages
+    }
+
     func testThePdfIsARealPdfAndFlowsOntoMorePagesWhenLong() {
         let day1 = DayPlanPdf.render(content(1), dateText: "Sep 19, 2026")
         XCTAssertTrue(day1.starts(with: Data("%PDF".utf8)))
+        XCTAssertGreaterThanOrEqual(pageCount(day1), 1)
         let cards = (1...70).map { AnkiCard(i: "c\($0)", f: "mot numéro \($0) à apprendre", e: "word number \($0) to learn") }
         let long = DayPlanContent(day: 77, week: 11, sections: [PlanPdfSection(title: "Anki", note: "70 new cards", cards: cards)])
         let bigger = DayPlanPdf.render(long, dateText: "Sep 19, 2026")
-        XCTAssertGreaterThan(bigger.count, day1.count)
+        // 70 card rows (about 25 points each) can't fit on one A4 page (842 points), so they continue on more pages.
+        // Counting pages, not bytes: day 1's five full sections can be a bigger file than one long section.
+        XCTAssertGreaterThan(pageCount(bigger), 1)
     }
 }
