@@ -1178,7 +1178,8 @@ final class AppModel: ObservableObject {
         speakTask = Task { [self] in
             let audio = try? await authed { try await self.api.textToSpeech($0, text: text) }
             if Task.isCancelled { return }
-            if let audio, let data = audio { speech.play(data) }
+            // try? already flattens the optional result into one Data?
+            if let data = audio { speech.play(data) }
         }
     }
 

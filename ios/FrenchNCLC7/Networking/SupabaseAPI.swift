@@ -208,7 +208,7 @@ struct SupabaseAPI {
 
     /// Reads one saved value, telling "nothing saved yet" apart from "couldn't read it".
     func readAppValue(_ session: Session, key: String) async throws -> AppRead {
-        guard let reply = try? await call("GET", "/rest/v1/app_state?select=value&user_id=eq.(session.userId)&key=eq.(key)",
+        guard let reply = try? await call("GET", "/rest/v1/app_state?select=value&user_id=eq.\(session.userId)&key=eq.\(key)",
                                           token: session.accessToken) else { return .failed }
         if reply.status == 401 { throw APIError("Session expired.", status: 401) }
         guard (200...299).contains(reply.status), let rows = array(reply.data) else { return .failed }
