@@ -4,10 +4,11 @@ import App from "./App.jsx";
 import AuthGate from "./AuthGate.jsx";
 import DeleteAccountInfoPage from "./screens/DeleteAccountInfoPage.jsx";
 import PrivacyPolicyPage from "./screens/PrivacyPolicyPage.jsx";
+import SupportPage from "./screens/SupportPage.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import "./index.css";
 import { initTheme } from "./shared/themes";
-import { isDeleteAccountInfoPath, isPrivacyPath } from "./shared/publicPages";
+import { isDeleteAccountInfoPath, isPrivacyPath, isSupportPath } from "./shared/publicPages";
 
 initTheme();
 
@@ -18,6 +19,7 @@ function Root() {
   const path = window.location.pathname;
   if (isDeleteAccountInfoPath(path)) return <DeleteAccountInfoPage />;
   if (isPrivacyPath(path)) return <PrivacyPolicyPage />;
+  if (isSupportPath(path)) return <SupportPage />;
   return (
     <AuthGate>
       <ErrorBoundary>

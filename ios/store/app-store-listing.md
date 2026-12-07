@@ -77,7 +77,7 @@ the app at any time.
 
 - **Keywords** (max 100, comma-separated, no spaces after commas; "French" is already in the name):
   `NCLC,CLB,exam,Canada,immigration,flashcards,vocabulary,grammar,writing,study plan,learn,français`
-- **Support URL:** [needed - a page with a way to contact you; see "Still needed" below]
+- **Support URL:** https://french-learning-rouge.vercel.app/support (contact: support@frenchnclc7.org)
 - **Marketing URL** (optional): https://french-learning-rouge.vercel.app/
 - **Copyright:** `2026 [your name]`
 - **Screenshots:** iPhone 6.9" display, portrait **1320 x 2868** (at least 1, up to 10). Made by the GitHub workflow
@@ -110,8 +110,7 @@ no ads. Sign in with the demo account above, or create an account with any email
 ## Still needed before you can submit
 
 1. **A build in TestFlight** - from the upload workflow; check it on an iPhone through TestFlight if you have one.
-2. **Support URL** - Apple requires a page with a way to contact you. Easiest once the domain and email are set
-   up: fill `SUPPORT_EMAIL` (shown on the privacy and delete-account pages) and use a small `/support` page.
+2. ~~**Support URL**~~ - done: https://french-learning-rouge.vercel.app/support (support@frenchnclc7.org).
 3. **Screenshots** at 1320 x 2868.
 4. **The demo account** for App Review (Free tier).
 5. Answer the forms above (App Information, Pricing, App Privacy, Age Rating), then **Add for Review > Submit**.

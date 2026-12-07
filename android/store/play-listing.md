@@ -36,7 +36,8 @@ account so you can pick up where you left off on any device.
 
 - **Category:** Education
 - **Tags/keywords (if asked):** French, language learning, NCLC, CLB, flashcards, exam prep
-- **Contact email:** [YOUR SUPPORT EMAIL]
+- **Contact email:** support@frenchnclc7.org (forwarded to the owner's inbox)
+- **Website / support page:** https://french-learning-rouge.vercel.app/support
 - **Privacy policy URL:** https://french-learning-rouge.vercel.app/privacy
 - **App icon (512×512):** `android/store/icon-512.png`
 - **Feature graphic (1024×500):** `android/store/feature-graphic.png` (24-bit PNG, no transparency).
@@ -109,7 +110,7 @@ not need to be declared as collected. If the questionnaire pushes you to declare
 ## Still needed before you can publish
 1. Signing keystore generated and `keystore.properties` filled in (see android/README.md), then
    `bundleRelease` and upload the `.aab`.
-2. A support/contact email (also fills `SUPPORT_EMAIL` so the privacy + deletion pages show it).
+2. ~~A support/contact email~~ - done: support@frenchnclc7.org (`SUPPORT_EMAIL`), support page `/support`.
 3. ~~Feature graphic and screenshots~~ — done (android/store/). Upload only the ones in
    `screenshots/`; `screenshots/later/05-plans.png` shows the prices and is for when the Plans screen comes back.
 4. Confirm the privacy policy URL resolves on your live domain.

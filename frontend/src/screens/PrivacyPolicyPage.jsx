@@ -5,7 +5,7 @@ import { DELETE_ACCOUNT_PATH } from "../shared/publicPages";
 
 // The public privacy policy: reachable without signing in, at /privacy. App stores require a privacy
 // policy URL. Content reflects what the app actually collects and shares - keep it in sync with the code.
-const LAST_UPDATED = "22 September 2026";
+const LAST_UPDATED = "6 December 2026";
 
 const h2 = { fontFamily: "'Fraunces', serif", fontSize: "1.15rem" };
 const muted = { color: COLORS.muted };
