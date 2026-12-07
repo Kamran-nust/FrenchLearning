@@ -52,7 +52,8 @@ jobs:
       - name: Compile the screenshot robot
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7Screenshots \n            -destination "id=$UDID" -derivedDataPath build 2>&1 | tee xcodebuild-uitests.log
+          xcodebuild build-for-testing -project FrenchNCLC7.xcodeproj -scheme FrenchNCLC7Screenshots \
+            -destination "id=$UDID" -derivedDataPath build 2>&1 | tee xcodebuild-uitests.log
       - name: Build for a real iPhone (unsigned)
         run: |
           set -o pipefail
